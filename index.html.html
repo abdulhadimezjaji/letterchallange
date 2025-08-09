@@ -1,0 +1,918 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://code.jquery.com https://unpkg.com https://d3js.org https://threejs.org https://cdn.plot.ly https://stackpath.bootstrapcdn.com https://maps.googleapis.com https://cdn.tailwindcss.com https://ajax.googleapis.com https://kit.fontawesome.com https://cdn.datatables.net https://maxcdn.bootstrapcdn.com https://code.highcharts.com https://tako-static-assets-production.s3.amazonaws.com https://www.youtube.com https://fonts.googleapis.com https://fonts.gstatic.com https://pfst.cf2.poecdn.net https://puc.poecdn.net https://i.imgur.com https://wikimedia.org https://*.icons8.com https://*.giphy.com https://picsum.photos https://images.unsplash.com; frame-src 'self' https://www.youtube.com https://trytako.com; child-src 'self'; manifest-src 'self'; worker-src 'self'; upgrade-insecure-requests; block-all-mixed-content;">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لعبة تحدي معرفة الحروف</title>
+  <style>
+    :root{
+      --bg: #0e0f13;
+      --card: #171923;
+      --muted: #8b90a5;
+      --text: #e9ecf1;
+      --accent: #4ade80;
+      --accent-2: #60a5fa;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --kbd: #222636;
+      --kbd-border: #2b3042;
+      --box: #1f2333;
+      --box-border: #2b3042;
+      --box-revealed: #2b3346;
+      --correct: #16a34a;
+      --wrong: #dc2626;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 100% -10%, rgba(96,165,250,.10), transparent 60%),
+                  radial-gradient(900px 500px at -20% 100%, rgba(74,222,128,.10), transparent 60%),
+                  var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Noto Sans", "Tahoma", Arial, sans-serif;
+      line-height:1.6;
+    }
+    .wrap{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: clamp(14px, 2vw, 24px);
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    header h1{
+      font-size: clamp(20px, 3.6vw, 30px);
+      margin:0;
+      font-weight:800;
+      letter-spacing:.2px;
+      background: linear-gradient(140deg, #fff 0%, #cfe6ff 50%, #c7f5d9 100%);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+    }
+    header .sub{
+      color:var(--muted);
+      font-size: clamp(12px, 2.3vw, 14px);
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.02), transparent 55%) , var(--card);
+      border: 1px solid #24293a;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 2.2vw, 20px);
+    }
+    .controls{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .row{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+    input[type="text"]{
+      flex:1 1 auto;
+      background: var(--box);
+      color: var(--text);
+      border: 1px solid var(--box-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input[type="text"]:focus{
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(96,165,250,.15);
+    }
+    .btn{
+      appearance:none;
+      border:1px solid #2b3144;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 60%), #20263a;
+      color:#eaf0ff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border .2s ease, box-shadow .2s ease;
+      white-space:nowrap;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      box-shadow: 0 2px 0 rgba(0,0,0,.25);
+    }
+    .btn:hover{ background:#2a3150; border-color:#364066; }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      background: linear-gradient(180deg, rgba(255,255,255,.08), transparent 60%),
+                  linear-gradient(90deg, #3b82f6, #22c55e);
+      border-color: rgba(255,255,255,.18);
+      color: #0b1420;
+      text-shadow: 0 1px 0 rgba(255,255,255,.3);
+    }
+    .btn.warn{ background: #3b2a19; border-color:#5c3e22; color:#ffd9a8; }
+    .btn.ghost{
+      background: transparent;
+      border-color: #2a2f40;
+      color: var(--muted);
+    }
+    .note{ color: var(--muted); font-size: 13px; }
+
+    .game{
+      display:flex;
+      flex-direction: column;
+      gap:12px;
+      margin-top:6px;
+    }
+    .status{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px 16px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .lives{
+      display:flex;
+      gap:6px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .life{
+      width: 16px; height:16px;
+      border-radius: 50%;
+      background: #1f2637;
+      border: 1px solid #2e3750;
+      position:relative;
+      box-shadow: inset 0 -1px 2px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.05);
+    }
+    .life.on{ background: radial-gradient(circle at 30% 25%, #72ffb1, #22c55e); border-color:#2dd46e; }
+    .life.off{ background: #2a1f22; border-color:#4d2b33; box-shadow: inset 0 -1px 2px rgba(0,0,0,.45); }
+
+    .words{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px 14px;
+      align-items:flex-start;
+      justify-content:flex-start;
+    }
+    .word{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      padding: 8px 8px;
+      background: rgba(255,255,255,.01);
+      border: 1px dashed #2a3044;
+      border-radius: 12px;
+      min-width: min(100%, 120px);
+    }
+    .letters{
+      display:flex;
+      gap:6px;
+      flex-wrap:wrap-reverse;
+      direction: rtl;
+    }
+    .box{
+      width: 40px; height: 54px;
+      border-radius: 10px;
+      background: var(--box);
+      border: 1px solid var(--box-border);
+      display:flex; align-items:center; justify-content:center;
+      font-size: 26px; font-weight:800;
+      color: transparent;
+      text-shadow:none;
+      position:relative;
+      transition: background .2s ease, border .2s ease, color .2s ease, transform .25s ease;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,.2);
+      user-select:none;
+    }
+    .box.revealed{
+      background: var(--box-revealed);
+      color: #eaf0ff;
+      border-color:#3a4568;
+      animation: pop .24s ease;
+    }
+    .box.punct{
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      width:auto; padding:0 2px; box-shadow:none;
+    }
+    .box.empty{
+      background: transparent; border-color:transparent; width:14px;
+    }
+    .box.lost{
+      color:#ffb4b4;
+      border-color:#5c2a2a;
+      background:#2a1c1c;
+    }
+    .box.pulse{
+      animation: pulse 550ms ease-out;
+    }
+    @keyframes pop{
+      from{ transform: scale(.85); } to{ transform: scale(1); }
+    }
+    @keyframes pulse{
+      0%{ box-shadow: 0 0 0 0 rgba(34,197,94,0.0); }
+      60%{ box-shadow: 0 0 0 10px rgba(34,197,94,0.25); }
+      100%{ box-shadow: 0 0 0 0 rgba(34,197,94,0.0); }
+    }
+    .count{
+      font-size: 12px;
+      color: var(--muted);
+      text-align:center;
+    }
+
+    .keyboard{
+      background: linear-gradient(180deg, rgba(255,255,255,.02), transparent 60%), var(--kbd);
+      border:1px solid var(--kbd-border);
+      border-radius: 14px;
+      padding: 10px;
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap:8px;
+    }
+    .key{
+      background: #2a3046;
+      border:1px solid #333a55;
+      color:#e7ecff;
+      border-radius: 10px;
+      padding: 10px 0;
+      text-align:center;
+      font-weight:800;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .06s ease, background .12s ease, border .12s ease, color .12s ease, box-shadow .12s ease;
+      box-shadow: 0 1px 0 rgba(0,0,0,.3);
+    }
+    .key:hover{ background:#323a5a; }
+    .key:active{ transform: translateY(1px); }
+    .key.disabled{
+      cursor:not-allowed;
+      opacity:.55;
+      background:#22283b;
+      border-color:#2a3046;
+      color:#9aa3c0;
+      text-decoration: line-through;
+    }
+    .key.correct{ background:#163a23; border-color:#1f5f38; color:#8ff1b7; }
+    .key.wrong{ background:#3a1b1b; border-color:#5b2a2a; color:#ffb4b4; }
+
+    .guessed{
+      display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center;
+      color: var(--muted);
+      font-size:14px;
+    }
+    .tag{
+      border:1px solid #2a3046;
+      background:#1f2436;
+      border-radius: 8px;
+      padding: 4px 8px;
+      display:inline-flex;
+      align-items:center; gap:6px;
+      font-weight:700;
+    }
+    .tag.ok{ border-color:#1f5136; background:#13281c; color:#89f2b1; }
+    .tag.bad{ border-color:#5b2a2a; background:#2a1b1b; color:#ffb4b4; }
+
+    .footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      color:var(--muted);
+      font-size: 13px;
+    }
+
+    .modal{
+      position:fixed; inset:0;
+      display:none;
+      align-items:center; justify-content:center;
+      background: rgba(8,10,16,.6);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      padding: 16px;
+    }
+    .modal.show{ display:flex; }
+    .modal .boxm{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), transparent 60%), #171924;
+      border:1px solid #26304a;
+      border-radius: 16px;
+      padding: 18px;
+      width:min(560px, 96vw);
+      box-shadow: var(--shadow);
+      text-align:center;
+    }
+    .modal h2{ margin:0 0 8px; font-size: 24px; }
+    .modal p{ margin: 0 0 16px; color: var(--muted); }
+    .actions{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+
+    .confetti{
+      pointer-events:none;
+      position:fixed; inset:0; overflow:hidden; z-index:40;
+    }
+    .confetti i{
+      position:absolute; top:-10px;
+      width:10px; height:16px;
+      opacity:.9;
+      transform: rotate(0deg);
+      animation: fall linear forwards;
+    }
+    @keyframes fall{ to{ transform: translateY(110vh) rotate(600deg); } }
+
+    @media (max-width: 560px){
+      .keyboard{ grid-template-columns: repeat(8, 1fr); }
+      .box{ width: 34px; height: 50px; font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>لعبة تحدي معرفة الحروف</h1>
+        <div class="sub">خَمِّن حروف كل كلمة. لديك ٦ محاولات فقط!</div>
+      </div>
+      <button id="infoBtn" class="btn ghost" title="طريقة اللعب">ℹ️</button>
+    </header>
+
+    <section class="card controls" id="setup">
+      <div class="row">
+        <input id="phraseInput" type="text" placeholder="أدخل جملة التحدّي هنا (مثال: خمسة ريالات)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <button id="startBtn" class="btn primary" type="button">ابدأ اللعبة</button>
+      </div>
+      <div class="row">
+        <button id="randomBtn" class="btn" type="button">جملة عشوائية</button>
+        <button id="shareBtn" class="btn" type="button">إنشاء رابط للتحدّي</button>
+        <span class="note">ملاحظة: الجملة لا تُعرض أثناء اللعب، ورابط المشاركة مُرمَّز.</span>
+      </div>
+    </section>
+
+    <section class="card game" id="game" hidden="">
+      <div class="status">
+        <div class="lives" id="lives"></div>
+        <div class="guessed" id="guessed"><strong>المجرّبة:</strong></div>
+      </div>
+
+      <div class="words" id="words"></div>
+
+      <div class="keyboard" id="keyboard"></div>
+
+      <div class="footer">
+        <div id="hintNote">تلميح: استخدم لوحة المفاتيح العربية أو الأزرار أدناه.</div>
+        <div class="row">
+          <button id="hintBtn" class="btn warn" type="button">تلميح (يستهلك محاولة)</button>
+          <button id="restartBtn" class="btn" type="button">إعادة</button>
+          <button id="newBtn" class="btn ghost" type="button">تبديل الجملة</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="boxm">
+      <h2 id="modalTitle">نتيجة الجولة</h2>
+      <p id="modalMsg">رسالة</p>
+      <div class="actions">
+        <button id="playAgain" class="btn primary" type="button">لعب مجددًا</button>
+        <button id="revealBtn" class="btn" type="button">إظهار الإجابة</button>
+        <button id="closeModal" class="btn ghost" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+
+  <script>
+  // ===== Arabic utilities =====
+  const AR_DIACRITICS_RE = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
+  const TATWEEL_RE = /\u0640/g;
+
+  function stripDiacritics(str){
+    return str.replace(AR_DIACRITICS_RE, '').replace(TATWEEL_RE,'');
+  }
+
+  function normalizeArabicChar(ch){
+    if(!ch) return ch;
+    let c = ch.normalize('NFKC');
+    c = stripDiacritics(c);
+    const map = {'أ':'ا','إ':'ا','آ':'ا','ؤ':'و','ئ':'ي','ى':'ي'};
+    return map[c] || c;
+  }
+
+  function isArabicLetter(ch){
+    if(!ch) return false;
+    const code = ch.codePointAt(0);
+    return ((code >= 0x0621 && code <= 0x064A) || ['أ','إ','آ','ؤ','ئ','ى','ة'].includes(ch));
+  }
+  function isDigit(ch){ return /[0-9\u0660-\u0669]/.test(ch); }
+  function isGuessableChar(ch){ return isArabicLetter(ch) || isDigit(ch); }
+
+  // Base64 encode/decode for share
+  function encodePhraseB64(str){ try{ return btoa(unescape(encodeURIComponent(str))); }catch{ return ''; } }
+  function decodePhraseB64(code){ try{ return decodeURIComponent(escape(atob(code))); }catch{ return ''; } }
+
+  // ===== Game state =====
+  const state = {
+    originalPhrase: '',
+    chars: [],
+    tokens: [],
+    guessed: new Map(),
+    wrongCount: 0,
+    maxWrong: 6,
+    inProgress: false,
+    totalGuessables: 0,
+  };
+
+  const randomPhrases = [
+    'خمسة ريالات','المعرفة قوة','الوقت كالسيف','الفضول مفتاح الاكتشاف',
+    'تعلم كل يوم شيئًا جديدًا','اللغة العربية جميلة','التحدي يصنع الفرق',
+    'الصبر مفتاح الفرج','الفوز يحتاج محاولة','ابتسم للحياة',
+    'التقنية تسهّل الحياة','اقرأ ترتقِ','الصديق وقت الضيق','الفكرة تصنع الحل'
+  ];
+
+  // ===== DOM =====
+  const $ = sel => document.querySelector(sel);
+  const setupEl = $('#setup');
+  const phraseInput = $('#phraseInput');
+  const startBtn = $('#startBtn');
+  const randomBtn = $('#randomBtn');
+  const shareBtn = $('#shareBtn');
+
+  const gameEl = $('#game');
+  const livesEl = $('#lives');
+  const wordsEl = $('#words');
+  const keyboardEl = $('#keyboard');
+  const guessedEl = $('#guessed');
+
+  const hintBtn = $('#hintBtn');
+  const restartBtn = $('#restartBtn');
+  const newBtn = $('#newBtn');
+
+  const modalEl = $('#modal');
+  const modalTitle = $('#modalTitle');
+  const modalMsg = $('#modalMsg');
+  const playAgainBtn = $('#playAgain');
+  const revealBtn = $('#revealBtn');
+  const closeModalBtn = $('#closeModal');
+  const infoBtn = $('#infoBtn');
+
+  const confettiEl = $('#confetti');
+
+  const KEY_LETTERS = [
+    'ا','أ','إ','آ','ب','ت','ث','ج','ح','خ','د','ذ',
+    'ر','ز','س','ش','ص','ض','ط','ظ','ع','غ','ف','ق',
+    'ك','ل','م','ن','ه','ة','و','ؤ','ي','ى','ئ','ء'
+  ];
+
+  // ===== Rendering =====
+  function renderLives(){
+    livesEl.innerHTML = '';
+    const remaining = Math.max(0, state.maxWrong - state.wrongCount);
+    for(let i=0;i<state.maxWrong;i++){
+      const span = document.createElement('div');
+      span.className = 'life ' + (i < remaining ? 'on' : 'off');
+      livesEl.appendChild(span);
+    }
+  }
+
+  function computeTokens(){
+    state.tokens = [];
+    let i = 0;
+    while(i < state.chars.length){
+      const o = state.chars[i];
+      if(o.isSpace){
+        state.tokens.push({type:'space'});
+        i++;
+        continue;
+      }
+      const token = {type:'word', charIdxs:[], guessables:0};
+      while(i < state.chars.length && !state.chars[i].isSpace){
+        token.charIdxs.push(i);
+        if(state.chars[i].guessable) token.guessables++;
+        i++;
+      }
+      state.tokens.push(token);
+    }
+  }
+
+  function renderWords(){
+    wordsEl.innerHTML = '';
+    for(const token of state.tokens){
+      if(token.type === 'space'){
+        const space = document.createElement('div');
+        space.className = 'word';
+        space.style.background = 'transparent';
+        space.style.border = 'none';
+        space.style.padding = '0';
+        const letters = document.createElement('div');
+        letters.className = 'letters';
+        const gap = document.createElement('div');
+        gap.className = 'box empty';
+        letters.appendChild(gap);
+        space.appendChild(letters);
+        wordsEl.appendChild(space);
+        continue;
+      }
+      const wordEl = document.createElement('div');
+      wordEl.className = 'word';
+      const lettersEl = document.createElement('div');
+      lettersEl.className = 'letters';
+
+      for(const idx of token.charIdxs){
+        const obj = state.chars[idx];
+        if(obj.guessable){
+          const box = document.createElement('div');
+          box.className = 'box';
+          box.dataset.gidx = obj.gidx;
+          box.textContent = '•';
+          lettersEl.appendChild(box);
+        }else if(obj.isPunct){
+          const p = document.createElement('div');
+          p.className = 'box punct';
+          p.textContent = obj.ch;
+          lettersEl.appendChild(p);
+        }else{
+          const gap = document.createElement('div');
+          gap.className = 'box empty';
+          lettersEl.appendChild(gap);
+        }
+      }
+
+      const countEl = document.createElement('div');
+      countEl.className = 'count';
+      countEl.textContent = token.guessables + ' أحرف';
+      wordEl.appendChild(lettersEl);
+      wordEl.appendChild(countEl);
+      wordsEl.appendChild(wordEl);
+    }
+    syncRevealsToDOM();
+  }
+
+  function syncRevealsToDOM(justRevealedGidxes = []){
+    const justSet = new Set(justRevealedGidxes);
+    for(const obj of state.chars){
+      if(!obj.guessable) continue;
+      const box = wordsEl.querySelector('.box[data-gidx="'+obj.gidx+'"]');
+      if(!box) continue;
+      if(obj.revealed){
+        box.classList.add('revealed');
+        box.textContent = obj.displayChar || obj.ch;
+        box.style.color = '';
+      }else{
+        box.classList.remove('revealed');
+        box.classList.remove('lost');
+        box.textContent = '•';
+        box.style.color = 'transparent';
+      }
+      if(state.wrongCount >= state.maxWrong && !obj.revealed){
+        box.classList.add('lost');
+        box.textContent = obj.displayChar || obj.ch;
+        box.style.color = '#ffb4b4';
+      }
+      if(justSet.has(obj.gidx)){
+        box.classList.add('pulse');
+        setTimeout(()=> box.classList.remove('pulse'), 600);
+      }
+    }
+  }
+
+  function renderKeyboard(){
+    keyboardEl.innerHTML = '';
+    for(const key of KEY_LETTERS){
+      const btn = document.createElement('div');
+      btn.className = 'key';
+      const norm = normalizeArabicChar(key);
+      const guessInfo = state.guessed.get(norm);
+      if(guessInfo){
+        btn.classList.add('disabled');
+        btn.classList.add(guessInfo.result === 'correct' ? 'correct' : 'wrong');
+      }
+      btn.textContent = key;
+      btn.tabIndex = 0;
+      btn.setAttribute('role','button');
+      btn.setAttribute('aria-label', `تخمين الحرف ${key}`);
+      btn.addEventListener('click', () => onGuess(key));
+      keyboardEl.appendChild(btn);
+    }
+  }
+
+  function renderGuessed(){
+    guessedEl.innerHTML = '';
+    const label = document.createElement('strong');
+    label.textContent = 'المجرّبة:';
+    guessedEl.appendChild(label);
+    for(const [, info] of state.guessed){
+      const tag = document.createElement('span');
+      tag.className = 'tag ' + (info.result === 'correct' ? 'ok' : 'bad');
+      tag.textContent = info.display;
+      guessedEl.appendChild(tag);
+    }
+  }
+
+  function renderAll(){
+    renderLives();
+    computeTokens();
+    renderWords();
+    renderKeyboard();
+    renderGuessed();
+  }
+
+  // ===== Core logic =====
+  function initGame(phrase){
+    const p = (phrase || '').trim();
+    if(!p){
+      alert('من فضلك أدخل جملة صالحة.');
+      return;
+    }
+    state.originalPhrase = p;
+    state.guessed.clear();
+    state.wrongCount = 0;
+    state.inProgress = true;
+
+    state.chars = [];
+    let gidxCounter = 0;
+    for(const chRaw of Array.from(p)){
+      const stripped = stripDiacritics(chRaw);
+      const isSpace = /\s/.test(stripped);
+      const guessable = isGuessableChar(stripped);
+      const isPunct = !guessable && !isSpace;
+      const norm = normalizeArabicChar(stripped);
+      state.chars.push({
+        ch: stripped,
+        displayChar: stripped,
+        norm,
+        guessable,
+        revealed: !guessable,
+        isSpace,
+        isPunct,
+        gidx: guessable ? gidxCounter++ : -1
+      });
+    }
+    state.totalGuessables = gidxCounter;
+
+    setupEl.hidden = true;
+    gameEl.hidden = false;
+    renderAll();
+    focusGame();
+  }
+
+  function revealByNormalizedChar(normChar){
+    const newly = [];
+    for(const obj of state.chars){
+      if(!obj.guessable || obj.revealed) continue;
+      if(normalizeArabicChar(obj.ch) === normChar){
+        obj.revealed = true;
+        if(obj.gidx >= 0) newly.push(obj.gidx);
+      }
+    }
+    return newly;
+  }
+
+  function onGuess(rawChar){
+    if(!state.inProgress) return;
+    let ch = String(rawChar || '').trim();
+    if(!ch) return;
+    ch = stripDiacritics(ch)[0];
+    if(!ch) return;
+    const norm = normalizeArabicChar(ch);
+    if(!isGuessableChar(norm)) return;
+
+    if(state.guessed.has(norm)) return;
+    const exists = state.chars.some(o => o.guessable && normalizeArabicChar(o.ch) === norm);
+
+    state.guessed.set(norm, {display: ch, result: exists ? 'correct' : 'wrong'});
+
+    if(exists){
+      const newly = revealByNormalizedChar(norm);
+      renderGuessed();
+      syncRevealsToDOM(newly);
+      maybeWin();
+      vibrate(15);
+      flashKeyFeedback(norm, true);
+    }else{
+      state.wrongCount++;
+      renderLives();
+      renderGuessed();
+      flashKeyFeedback(norm, false);
+      vibrate([0, 30, 40, 30]);
+      maybeLose();
+    }
+    renderKeyboard();
+  }
+
+  function maybeWin(){
+    const won = state.chars.every(o => !o.guessable || o.revealed);
+    if(won){
+      state.inProgress = false;
+      showModal('مبروك! فزت 👏', 'أحسنت! استطعت كشف كل الحروف قبل نفاد المحاولات.');
+      launchConfetti();
+    }
+  }
+
+  function maybeLose(){
+    if(state.wrongCount >= state.maxWrong){
+      state.inProgress = false;
+      syncRevealsToDOM();
+      showModal('انتهت المحاولات 😔', 'للأسف خسرت هذه الجولة. جرّب مجددًا أو بدّل الجملة.');
+    }
+  }
+
+  function useHint(){
+    if(!state.inProgress) return;
+    if(state.wrongCount >= state.maxWrong){ maybeLose(); return; }
+    const hiddenNorms = state.chars
+      .filter(o => o.guessable && !o.revealed)
+      .map(o => normalizeArabicChar(o.ch));
+    if(hiddenNorms.length === 0){ maybeWin(); return; }
+    const unique = Array.from(new Set(hiddenNorms));
+    const pick = unique[Math.floor(Math.random() * unique.length)];
+    if(!state.guessed.has(pick)){
+      state.guessed.set(pick, {display: pick, result:'correct'});
+    }
+    const newly = revealByNormalizedChar(pick);
+    state.wrongCount++;
+    renderLives();
+    renderGuessed();
+    syncRevealsToDOM(newly);
+    renderKeyboard();
+    maybeWin();
+    if(state.wrongCount >= state.maxWrong) maybeLose();
+  }
+
+  function restartSame(){ initGame(state.originalPhrase); }
+  function newRandom(){
+    const phrase = randomPhrases[Math.floor(Math.random() * randomPhrases.length)];
+    phraseInput.value = phrase;
+    startBtn.click();
+  }
+
+  function revealAllNow(){
+    state.inProgress = false;
+    state.wrongCount = state.maxWrong;
+    renderLives();
+    syncRevealsToDOM();
+    modalTitle.textContent = 'الإجابة';
+    modalMsg.textContent = 'النص الكامل: “' + state.originalPhrase + '”';
+  }
+
+  function focusGame(){
+    const k = keyboardEl.querySelector('.key:not(.disabled)');
+    if(k) k.focus({preventScroll:true});
+  }
+
+  function flashKeyFeedback(normChar, isCorrect){
+    const keys = Array.from(keyboardEl.children).filter(k => normalizeArabicChar(k.textContent) === normChar);
+    keys.forEach(k => {
+      k.style.boxShadow = '0 0 0 3px ' + (isCorrect ? 'rgba(34,197,94,.35)' : 'rgba(248,113,113,.35)');
+      setTimeout(() => k.style.boxShadow = '0 1px 0 rgba(0,0,0,.3)', 180);
+    });
+  }
+
+  function vibrate(pattern){
+    if(navigator.vibrate){
+      try{ navigator.vibrate(pattern); }catch{}
+    }
+  }
+
+  // ===== Modal & confetti =====
+  function showModal(title, msg){
+    modalTitle.textContent = title;
+    modalMsg.textContent = msg;
+    modalEl.classList.add('show');
+  }
+  function hideModal(){ modalEl.classList.remove('show'); }
+
+  function launchConfetti(){
+    confettiEl.innerHTML = '';
+    const colors = ['#22c55e','#4ade80','#86efac','#60a5fa','#93c5fd','#fbbf24','#f87171','#f472b6'];
+    const pieces = Math.min(140, Math.max(60, Math.floor(window.innerWidth / 8)));
+    for(let i=0;i<pieces;i++){
+      const iEl = document.createElement('i');
+      const size = 8 + Math.random()*8;
+      iEl.style.width = size + 'px';
+      iEl.style.height = (size*1.6) + 'px';
+      iEl.style.left = Math.random()*100 + 'vw';
+      iEl.style.background = colors[Math.floor(Math.random()*colors.length)];
+      iEl.style.opacity = (0.75 + Math.random()*0.25).toFixed(2);
+      const dur = 3.6 + Math.random()*2.4;
+      iEl.style.animationDuration = dur + 's';
+      iEl.style.animationDelay = (Math.random()*0.3)+'s';
+      confettiEl.appendChild(iEl);
+    }
+    setTimeout(() => confettiEl.innerHTML = '', 6500);
+  }
+
+  // ===== URL share (encoded) =====
+  function buildShareURL(text){
+    const url = new URL(location.href);
+    const code = encodePhraseB64(text);
+    url.search = '';
+    url.searchParams.set('c', code);
+    return url.toString();
+  }
+
+  function loadFromURL(){
+    const params = new URLSearchParams(location.search);
+    const code = params.get('c');
+    const legacy = params.get('p');
+
+    if(code){
+      const decoded = decodePhraseB64(code);
+      if(decoded){
+        phraseInput.value = '';
+        initGame(decoded);
+        history.replaceState(null, '', location.pathname);
+        return;
+      }
+    }
+    if(legacy){
+      try{
+        const decoded = decodeURIComponent(legacy);
+        phraseInput.value = '';
+        initGame(decoded);
+        history.replaceState(null, '', location.pathname);
+        return;
+      }catch{}
+    }
+    phraseInput.value = 'خمسة ريالات';
+  }
+
+  // ===== Events =====
+  startBtn.addEventListener('click', () => {
+    const txt = phraseInput.value.trim();
+    if(!txt){ alert('من فضلك أدخل جملة.'); return; }
+    // إخفاء الجملة فورًا من الحقل قبل البدء
+    phraseInput.value = '';
+    phraseInput.blur();
+    phraseInput.placeholder = 'تم إخفاء الجملة للسرية';
+    initGame(txt);
+    history.replaceState(null, '', location.pathname);
+  });
+
+  phraseInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ startBtn.click(); }
+  });
+
+  randomBtn.addEventListener('click', () => {
+    const phrase = randomPhrases[Math.floor(Math.random()*randomPhrases.length)];
+    phraseInput.value = phrase;
+    startBtn.click();
+  });
+
+  shareBtn.addEventListener('click', async () => {
+    const txt = (phraseInput.value || '').trim();
+    if(!txt){
+      alert('أدخل جملة أولاً لإنشاء الرابط.');
+      return;
+    }
+    const link = buildShareURL(txt);
+    try{
+      await navigator.clipboard.writeText(link);
+      alert('تم نسخ رابط التحدّي المُرمَّز! الصقه لأي شخص ليلعب دون أن يرى الجملة.');
+    }catch{
+      prompt('انسخ الرابط التالي:', link);
+    }
+  });
+
+  hintBtn.addEventListener('click', useHint);
+  restartBtn.addEventListener('click', restartSame);
+  newBtn.addEventListener('click', () => {
+    history.replaceState(null, '', location.pathname);
+    newRandom();
+  });
+
+  playAgainBtn.addEventListener('click', () => { hideModal(); restartSame(); });
+  revealBtn.addEventListener('click', () => { revealAllNow(); });
+  // هنا كانت المشكلة: نُسيت النقطة قبل addEventListener
+  closeModalBtn.addEventListener('click', hideModal);
+  infoBtn.addEventListener('click', () => {
+    showModal('طريقة اللعب', 'اكتب جملتك أو اختر جملة عشوائية، ثم ابدأ. تظهر خانات فارغة لكل كلمة مع توضيح عدد أحرفها. عند تخمين حرف صحيح، يُكشف في مواضعه فورًا. لديك ٦ محاولات فقط. عند البدء تُخفى الجملة من الحقل للسرية.');
+  });
+
+  modalEl.addEventListener('click', (e) => { if(e.target === modalEl){ hideModal(); } });
+
+  window.addEventListener('keydown', (e) => {
+    if(setupEl.hidden === false) return;
+    if(!state.inProgress) return;
+    const key = e.key;
+    if(key.length === 1){
+      const ch = stripDiacritics(key);
+      if(isGuessableChar(ch)){ onGuess(ch); }
+    }
+  });
+
+  // Initialize
+  loadFromURL();
+  </script>
+
+
+</body></html>
